@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Diet Assistant</title>
+  <style>
+    :root {
+      --green: #2d6a4f;
+      --green-light: #52b788;
+      --green-pale: #e8f5e9;
+      --bg: #f4f4f0;
+      --card: #ffffff;
+      --text: #1a1a2e;
+      --muted: #888;
+      --border: #e4e4e4;
+      --orange: #e76f51;
+      --yellow: #f4a261;
+      --yellow-pale: #fff8e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 430px;
+      margin: 0 auto;
+      padding-bottom: 72px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────── */
+    header {
+      background: var(--green);
+      color: white;
+      padding: 14px 16px 10px;
+      position: sticky; top: 0; z-index: 20;
+    }
+    header h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+    #headerDate { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+
+    /* ── Bottom nav ──────────────────────── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 430px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex; z-index: 20;
+      padding-bottom: env(safe-area-inset-bottom, 0);
+    }
+    .nav-btn {
+      flex: 1; padding: 10px 4px 8px;
+      border: none; background: none; cursor: pointer;
+      font-size: 10px; color: var(--muted);
+      font-weight: 500; letter-spacing: 0.3px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .nav-btn span { font-size: 20px; }
+    .nav-btn.active { color: var(--green); }
+
+    /* ── Content / Tabs ──────────────────── */
+    .content { padding: 14px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Cards ───────────────────────────── */
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .card-label {
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.6px;
+      color: var(--muted); margin-bottom: 10px;
+    }
+
+    /* ── Fasting timer ───────────────────── */
+    .fast-time {
+      font-size: 52px; font-weight: 800;
+      text-align: center; letter-spacing: -2px;
+      line-height: 1; margin: 4px 0 6px;
+      transition: color 0.5s;
+    }
+    .fast-status {
+      text-align: center; font-size: 13px;
+      color: var(--muted); margin-bottom: 14px; line-height: 1.4;
+    }
+    .progress-wrap { margin-bottom: 6px; }
+    .progress-track {
+      background: var(--border); border-radius: 99px;
+      height: 8px; overflow: hidden; position: relative;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 99px;
+      transition: width 1s linear, background 0.5s;
+    }
+    .progress-markers {
+      display: flex; justify-content: space-between;
+      font-size: 10px; color: var(--muted); margin-top: 4px;
+    }
+    .milestone-row {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px; margin-top: 12px;
+    }
+    .milestone {
+      background: var(--bg); border-radius: 10px;
+      padding: 8px; text-align: center;
+    }
+    .milestone .m-label { font-size: 10px; color: var(--muted); }
+    .milestone .m-val { font-size: 14px; font-weight: 700; margin-top: 3px; }
+    .last-meal-note {
+      text-align: center; font-size: 12px;
+      color: var(--muted); margin-top: 12px; line-height: 1.5;
+    }
+
+    /* ── Buttons ─────────────────────────── */
+    .btn {
+      display: block; width: 100%;
+      padding: 14px; border-radius: 12px; border: none;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      text-align: center; transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm {
+      padding: 8px 14px; border-radius: 8px; border: none;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-sm-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm-green { background: var(--green); color: #fff; }
+
+    /* ── Meal plan rows ──────────────────── */
+    .meal-row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .meal-row:last-child { border-bottom: none; }
+    .meal-row-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.5px; color: var(--green); margin-bottom: 3px;
+    }
+    .meal-row-foods { font-size: 14px; line-height: 1.5; }
+    .meal-row-tip { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Chips ───────────────────────────── */
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+    .chip {
+      padding: 7px 12px; border-radius: 99px; font-size: 13px;
+      cursor: pointer; border: 1.5px solid var(--border);
+      background: var(--card); user-select: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .chip.sel { background: var(--green); color: #fff; border-color: var(--green); }
+
+    /* ── Log entries ─────────────────────── */
+    .log-entry {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .log-entry:last-child { border-bottom: none; }
+    .log-icon { font-size: 20px; width: 28px; flex-shrink: 0; text-align: center; }
+    .log-body { flex: 1; min-width: 0; }
+    .log-title { font-size: 14px; font-weight: 500; }
+    .log-meta { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    .log-del {
+      color: var(--muted); font-size: 20px; cursor: pointer;
+      padding: 0 4px; flex-shrink: 0; line-height: 1;
+    }
+
+    /* ── Exercise cards ──────────────────── */
+    .ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ex-card {
+      padding: 14px 10px; border-radius: 12px;
+      border: 2px solid var(--border);
+      text-align: center; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ex-card:active { border-color: var(--green); }
+    .ex-card.sel { border-color: var(--green); background: var(--green-pale); }
+    .ex-card .ex-icon { font-size: 28px; margin-bottom: 5px; }
+    .ex-card .ex-name { font-size: 13px; font-weight: 600; }
+
+    /* ── Duration picker ─────────────────── */
+    .dur-row { display: flex; gap: 8px; margin-top: 8px; }
+    .dur-btn {
+      flex: 1; padding: 10px 4px; border-radius: 8px;
+      border: 1.5px solid var(--border); background: var(--bg);
+      font-size: 13px; font-weight: 500; cursor: pointer; text-align: center;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .dur-btn.sel { background: var(--green); color: #fff; border-color: var(--green); }
+
+    /* ── Forms ───────────────────────────── */
+    .field-label {
+      display: block; font-size: 12px; font-weight: 600;
+      color: var(--muted); margin: 12px 0 5px;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .field-label:first-child { margin-top: 0; }
+    select, input[type="time"], input[type="date"] {
+      width: 100%; padding: 12px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 15px; background: var(--bg); color: var(--text);
+      -webkit-appearance: none; appearance: none;
+    }
+    .date-time-row { display: flex; gap: 8px; }
+    .date-time-row input { flex: 1; }
+
+    /* ── Bottom sheet modal ──────────────── */
+    .sheet-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45); z-index: 50;
+      align-items: flex-end;
+    }
+    .sheet-overlay.open { display: flex; }
+    .sheet {
+      background: var(--card); border-radius: 20px 20px 0 0;
+      padding: 20px; width: 100%; max-width: 430px; margin: 0 auto;
+      max-height: 88vh; overflow-y: auto;
+    }
+    .sheet h2 { font-size: 17px; font-weight: 700; margin-bottom: 14px; }
+
+    /* ── Misc helpers ────────────────────── */
+    .empty { text-align: center; color: var(--muted); padding: 20px 0; font-size: 14px; }
+    .section-title { font-size: 15px; font-weight: 700; margin: 16px 0 8px; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; }
+    .tip-box {
+      background: var(--green-pale); border-radius: 10px;
+      padding: 10px 12px; font-size: 13px; color: var(--green);
+      margin-bottom: 12px; line-height: 1.5;
+    }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 99px;
+      font-size: 11px; font-weight: 600; margin-left: 6px;
+    }
+    .badge-green { background: var(--green-pale); color: var(--green); }
+    .badge-yellow { background: var(--yellow-pale); color: #b7860a; }
+
+    .color-green { color: var(--green); }
+    .color-yellow { color: var(--yellow); }
+    .color-orange { color: var(--orange); }
+
+    .custom-food-row {
+      display: flex; gap: 8px; margin-top: 8px; align-items: center;
+    }
+    .custom-food-row input[type="text"] {
+      flex: 1; padding: 9px 12px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 14px; background: var(--bg); color: var(--text);
+    }
+    .custom-food-row button {
+      padding: 9px 14px; border-radius: 10px; border: none;
+      background: var(--green); color: #fff;
+      font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .custom-food-row button:active { opacity: 0.75; }
+    .highchol-row {
+      display: flex; align-items: center; gap: 6px;
+      margin-top: 6px; font-size: 12px; color: var(--muted);
+    }
+    .highchol-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--orange); }
+    .chip.highchol { border-color: #e76f51; }
+    .chip.highchol::after { content: ' ⚠️'; font-size: 11px; }
+
+    /* ── Activity graph ─────────────────── */
+    .streak-row {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 12px;
+    }
+    .streak-block { text-align: center; }
+    .streak-num { font-size: 30px; font-weight: 800; color: var(--green); line-height: 1; }
+    .streak-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .streak-fire { font-size: 26px; }
+
+    .activity-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .activity-grid {
+      display: grid;
+      grid-template-columns: 28px repeat(8, 1fr);
+      gap: 3px;
+      min-width: 0;
+    }
+    .ag-label {
+      font-size: 9px; color: var(--muted); font-weight: 600;
+      display: flex; align-items: center; justify-content: flex-end;
+      padding-right: 4px; height: 22px;
+    }
+    .ag-cell {
+      height: 22px; border-radius: 3px;
+      background: #e9e9e5; cursor: default;
+      position: relative;
+    }
+    .ag-cell.future { background: transparent; }
+    .ag-week-label {
+      font-size: 9px; color: var(--muted);
+      display: flex; align-items: center; height: 22px; padding-left: 2px;
+    }
+    .ag-legend {
+      display: flex; gap: 8px; align-items: center;
+      margin-top: 8px; flex-wrap: wrap;
+    }
+    .ag-legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+    .ag-legend-dot { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+    .hist-date {
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.5px;
+      margin-bottom: 6px; margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🍱 Diet Assistant</h1>
+  <div id="headerDate"></div>
+</header>
+
+<div class="content">
+
+  <!-- ═══════════════════════════ FAST TAB ═══ -->
+  <div class="tab-panel active" id="panel-fast">
+
+    <div class="card">
+      <div class="card-label">Fasting Window</div>
+      <div class="fast-time color-green" id="fastTime">--:--</div>
+      <div class="fast-status" id="fastStatus">Log your last meal to start tracking</div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width:0%;background:var(--green-light)"></div>
+        </div>
+        <div class="progress-markers">
+          <span>0h</span><span>14h ✓</span><span>16h ✓</span>
+        </div>
+      </div>
+
+      <div class="milestone-row">
+        <div class="milestone">
+          <div class="m-label">14h target</div>
+          <div class="m-val" id="m14">--</div>
+        </div>
+        <div class="milestone">
+          <div class="m-label">16h target</div>
+          <div class="m-val" id="m16">--</div>
+        </div>
+        <div class="milestone">
+          <div class="m-label">Eat window</div>
+          <div class="m-val" id="mEat">--</div>
+        </div>
+      </div>
+
+      <div class="last-meal-note" id="lastMealNote">Tap below to log your last meal</div>
+    </div>
+
+    <button class="btn btn-primary" onclick="openMealSheet()">🍴 Log Last Meal / Eating Now</button>
+
+    <div class="card" style="margin-top:12px">
+      <div id="streakRow" class="streak-row"></div>
+      <div class="card-label" style="margin-bottom:6px">Activity — last 8 weeks</div>
+      <div class="activity-wrap">
+        <div class="activity-grid" id="activityGrid"></div>
+      </div>
+      <div class="ag-legend">
+        <div class="ag-legend-item"><div class="ag-legend-dot" style="background:#2d6a4f"></div>Exercised, clean</div>
+        <div class="ag-legend-item"><div class="ag-legend-dot" style="background:#95d5b2"></div>No exercise</div>
+        <div class="ag-legend-item"><div class="ag-legend-dot" style="background:#e76f51"></div>High-chol food</div>
+        <div class="ag-legend-item"><div class="ag-legend-dot" style="background:#e9e9e5"></div>No data</div>
+      </div>
+    </div>
+
+    <div class="section-title">Today's Exercise</div>
+    <div class="card" id="todayExCard">
+      <div class="empty" id="todayExEmpty">No exercise logged today</div>
+      <div id="todayExList"></div>
+      <button class="btn btn-secondary" onclick="showTab('log')" style="margin-top:10px;font-size:13px;padding:10px">+ Log Exercise</button>
+    </div>
+
+    <div class="section-title">Today's Meals</div>
+    <div class="card">
+      <div class="empty" id="todayMealsEmpty">No meals logged today</div>
+      <div id="todayMealsList"></div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════ PLAN TAB ═══ -->
+  <div class="tab-panel" id="panel-plan">
+
+    <div class="tip-box">
+      💡 To reduce cholesterol & belly fat: favour fish, oats, beans & whole grains. Dal + brown rice + greens is your power combo!
+    </div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:12px">
+        <div class="card-label" style="margin-bottom:0">Today's Meal Plan</div>
+        <button class="btn-sm btn-sm-outline" onclick="generatePlan(true)">🔄 Shuffle</button>
+      </div>
+      <div id="planContent"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Cholesterol-Friendly Guide</div>
+      <p style="font-size:13px;color:var(--muted);line-height:1.7">
+        ✅ <b>Salmon / baked fish</b> — omega-3, reduces triglycerides<br>
+        ✅ <b>Oats / overnight oats</b> — beta-glucan lowers LDL<br>
+        ✅ <b>Dal, red beans, black beans</b> — soluble fibre<br>
+        ✅ <b>Bulgur</b> — whole grain, more fibre than white rice<br>
+        ✅ <b>Sweet potato</b> — fibre + potassium<br>
+        ✅ <b>Nuts</b> — healthy fats (handful only)<br>
+        ⚠️ <b>White rice</b> — fine in moderation, prefer brown<br>
+        ⚠️ <b>Chicken fry</b> — occasional treat only
+      </p>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════ LOG TAB ═══ -->
+  <div class="tab-panel" id="panel-log">
+
+    <div class="section-title">Log a Meal</div>
+    <div class="card">
+      <label class="field-label">Meal type</label>
+      <select id="mealType">
+        <option value="break-fast">🌅 Break Fast (first meal)</option>
+        <option value="lunch">☀️ Lunch</option>
+        <option value="dinner">🌙 Dinner</option>
+        <option value="snack">🌿 Snack</option>
+      </select>
+
+      <label class="field-label">What did you eat? (tap to select)</label>
+      <div class="chips" id="mealChips"></div>
+      <div class="custom-food-row">
+        <input type="text" id="mealCustomInput" placeholder="Add other food…" onkeydown="if(event.key==='Enter')addCustomChip('mealChips','mealCustomInput','mealCustomHighChol')">
+        <button onclick="addCustomChip('mealChips','mealCustomInput','mealCustomHighChol')">Add</button>
+      </div>
+      <div class="highchol-row">
+        <input type="checkbox" id="mealCustomHighChol">
+        <label for="mealCustomHighChol">Mark as high-cholesterol food (will flag day red)</label>
+      </div>
+
+      <label class="field-label">Date &amp; Time</label>
+      <div class="date-time-row">
+        <input type="date" id="mealDateInput">
+        <input type="time" id="mealTimeInput">
+      </div>
+
+      <button class="btn btn-primary" style="margin-top:12px" onclick="logMeal()">Save Meal</button>
+    </div>
+
+    <div class="section-title" id="exSection">Log Exercise</div>
+    <div class="card">
+      <div class="ex-grid" id="exGrid"></div>
+
+      <div id="exForm" style="display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:14px">
+        <label class="field-label">Duration</label>
+        <div class="dur-row" id="durRow">
+          <div class="dur-btn sel" onclick="pickDur(15,this)">15 min</div>
+          <div class="dur-btn" onclick="pickDur(30,this)">30 min</div>
+          <div class="dur-btn" onclick="pickDur(45,this)">45 min</div>
+          <div class="dur-btn" onclick="pickDur(60,this)">60 min</div>
+        </div>
+        <label class="field-label">Date &amp; Time</label>
+        <div class="date-time-row">
+          <input type="date" id="exDateInput">
+          <input type="time" id="exTimeInput">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-primary" style="flex:1" onclick="saveExercise()">Save</button>
+          <button class="btn btn-secondary" style="flex:0 0 80px;font-size:13px" onclick="cancelExercise()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════ HISTORY TAB ═══ -->
+  <div class="tab-panel" id="panel-history">
+    <div id="historyContent"></div>
+  </div>
+
+</div><!-- /.content -->
+
+<!-- ── Bottom navigation ──────────────────── -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-fast" onclick="showTab('fast')"><span>⏱</span>Fast</button>
+  <button class="nav-btn" id="nav-plan" onclick="showTab('plan')"><span>🍽</span>Plan</button>
+  <button class="nav-btn" id="nav-log"  onclick="showTab('log')"><span>✏️</span>Log</button>
+  <button class="nav-btn" id="nav-history" onclick="showTab('history')"><span>📋</span>History</button>
+</nav>
+
+<!-- ── Last meal bottom sheet ─────────────── -->
+<div class="sheet-overlay" id="mealSheet">
+  <div class="sheet">
+    <h2>Log Last Meal</h2>
+    <label class="field-label">Meal type</label>
+    <select id="sheetMealType">
+      <option value="break-fast">🌅 Break Fast (first meal)</option>
+      <option value="lunch">☀️ Lunch</option>
+      <option value="dinner">🌙 Dinner</option>
+      <option value="snack">🌿 Snack</option>
+    </select>
+    <label class="field-label">Date &amp; Time</label>
+    <div class="date-time-row">
+      <input type="date" id="sheetDate">
+      <input type="time" id="sheetTime">
+    </div>
+    <label class="field-label">What did you eat? (tap to select)</label>
+    <div class="chips" id="sheetChips"></div>
+    <div class="custom-food-row">
+      <input type="text" id="sheetCustomInput" placeholder="Add other food…" onkeydown="if(event.key==='Enter')addCustomChip('sheetChips','sheetCustomInput','sheetCustomHighChol')">
+      <button onclick="addCustomChip('sheetChips','sheetCustomInput','sheetCustomHighChol')">Add</button>
+    </div>
+    <div class="highchol-row">
+      <input type="checkbox" id="sheetCustomHighChol">
+      <label for="sheetCustomHighChol">Mark as high-cholesterol food (will flag day red)</label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveLastMeal()">Save</button>
+      <button class="btn btn-secondary" style="flex:0 0 80px;font-size:13px" onclick="closeMealSheet()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Food data ───────────────────────────────────────────────
+const FOODS = [
+  'Yoghurt chia bowl','Overnight oats','Toasted brown bread',
+  'Brown rice','White rice','Bulgur',
+  'Dal','Sambhar','Chicken curry','Chicken fry',
+  'Baked fish','Grilled salmon',
+  'Steamed sweet potato','Steamed beans',
+  'Boiled red beans','Boiled black beans',
+  'Nuts'
+];
+
+const EXERCISES = [
+  {name:'Walking', icon:'🚶', bg:'#e8f5e9'},
+  {name:'Cycling', icon:'🚴', bg:'#e3f2fd'},
+  {name:'Jogging', icon:'🏃', bg:'#fff3e0'},
+  {name:'Other',   icon:'💪', bg:'#f3e5f5'}
+];
+
+// Cholesterol-friendly daily plans (seeded by date, can shuffle)
+const PLANS = [
+  { breakfast:'Overnight oats', lunch:['Brown rice','Dal','Steamed beans'], dinner:['Bulgur','Grilled salmon','Steamed sweet potato'], snack:'Nuts', tip:'Omega-3 day! Salmon + oats = great LDL combo.' },
+  { breakfast:'Yoghurt chia bowl', lunch:['Brown rice','Sambhar','Steamed beans'], dinner:['Bulgur','Baked fish','Boiled red beans'], snack:'Nuts', tip:'High-fibre day. Beans + whole grain = powerful.' },
+  { breakfast:'Overnight oats', lunch:['Bulgur','Chicken curry','Steamed sweet potato'], dinner:['Brown rice','Dal','Steamed beans'], snack:'Nuts', tip:'Bulgur has more fibre than rice — good choice!' },
+  { breakfast:'Toasted brown bread', lunch:['Brown rice','Grilled salmon','Boiled black beans'], dinner:['Bulgur','Sambhar','Steamed sweet potato'], snack:'Nuts', tip:'Black beans are cholesterol superfoods.' },
+  { breakfast:'Yoghurt chia bowl', lunch:['Bulgur','Boiled red beans','Sambhar'], dinner:['Brown rice','Baked fish','Steamed beans'], snack:'Nuts', tip:'Red beans + fish = heart-friendly day.' },
+  { breakfast:'Overnight oats', lunch:['White rice','Dal','Chicken curry'], dinner:['Brown rice','Grilled salmon','Boiled black beans'], snack:'Nuts', tip:'Brown rice at dinner is a great habit to build.' },
+  { breakfast:'Toasted brown bread', lunch:['Bulgur','Sambhar','Steamed sweet potato'], dinner:['Brown rice','Boiled red beans','Baked fish'], snack:'Nuts', tip:'Soluble fibre from beans actively lowers LDL.' }
+];
+
+const MEAL_LABELS = {
+  'break-fast':'🌅 Break Fast','lunch':'☀️ Lunch',
+  'dinner':'🌙 Dinner','snack':'🌿 Snack'
+};
+const EX_ICONS = {Walking:'🚶',Cycling:'🚴',Jogging:'🏃',Other:'💪'};
+// Foods flagged as high-cholesterol (user can add more via the custom food dialog)
+let HIGH_CHOL = ['Chicken fry'];
+
+// ─── State ────────────────────────────────────────────────────
+let S = {
+  lastMeal: null,       // {time: ISO, foods: []}
+  mealLogs: [],         // [{id, date, time, mealType, foods[]}]
+  exLogs: [],           // [{id, date, time, type, duration}]
+  planDate: null,
+  planIdx: 0,
+  selExercise: null,
+  selDuration: 15,
+  highCholFoods: []     // user-added high-chol foods (merged with HIGH_CHOL at load)
+};
+
+function load() {
+  try {
+    const r = localStorage.getItem('ht2');
+    if (r) S = {...S,...JSON.parse(r)};
+    // Merge persisted user-flagged foods into the working HIGH_CHOL list
+    if (S.highCholFoods?.length) {
+      S.highCholFoods.forEach(f => { if (!HIGH_CHOL.includes(f)) HIGH_CHOL.push(f); });
+    }
+  } catch(e){}
+}
+function save() {
+  try { localStorage.setItem('ht2', JSON.stringify(S)); } catch(e){}
+}
+
+// ─── Utilities ───────────────────────────────────────────────
+const todayStr = () => new Date().toISOString().slice(0,10);
+const nowHHMM  = () => { const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+const pad      = n => String(n).padStart(2,'0');
+
+function fmtTime(iso) {
+  if (!iso) return '--';
+  return new Date(iso).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+function fmtDuration(ms) {
+  const m = Math.floor(ms/60000);
+  return pad(Math.floor(m/60))+':'+pad(m%60);
+}
+function hmToISO(hm, dateStr) {
+  const ds = dateStr || todayStr();
+  return new Date(ds + 'T' + hm + ':00').toISOString();
+}
+function dateOf(iso) { return (iso||'').slice(0,10); }
+function seeded(seed) { let x=Math.sin(seed+1)*9999; return x-Math.floor(x); }
+function dateSeed(s)  { return s.split('-').reduce((a,b)=>a+parseInt(b),0); }
+
+function dayLabel(ds) {
+  const t = todayStr();
+  const y = new Date(new Date().getTime()-86400000).toISOString().slice(0,10);
+  if (ds===t) return 'Today';
+  if (ds===y) return 'Yesterday';
+  return new Date(ds+'T12:00').toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});
+}
+
+// ─── Tabs ────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if (name==='history') renderHistory();
+  if (name==='plan') generatePlan(false);
+}
+
+// ─── Fasting timer ───────────────────────────────────────────
+function updateTimer() {
+  const ft  = document.getElementById('fastTime');
+  const fs  = document.getElementById('fastStatus');
+  const fp  = document.getElementById('progressFill');
+  const m14 = document.getElementById('m14');
+  const m16 = document.getElementById('m16');
+  const mEat= document.getElementById('mEat');
+  const note= document.getElementById('lastMealNote');
+
+  if (!S.lastMeal) {
+    ft.textContent = '--:--';
+    fs.textContent = 'Log your last meal to start tracking';
+    fp.style.width = '0%';
+    [m14,m16,mEat].forEach(e=>e.textContent='--');
+    note.textContent = 'Tap below to log your last meal';
+    return;
+  }
+
+  const last = new Date(S.lastMeal.time);
+  const now  = new Date();
+  const ms   = now - last;
+  const hrs  = ms / 3600000;
+
+  ft.textContent = fmtDuration(ms);
+
+  // Color
+  if (hrs < 12) {
+    ft.className='fast-time color-orange';
+    fs.textContent='Fasting in progress — keep going!';
+  } else if (hrs < 14) {
+    ft.className='fast-time color-yellow';
+    fs.textContent=`Almost there! ${(14-hrs).toFixed(1)}h to 14h target`;
+  } else if (hrs < 16) {
+    ft.className='fast-time color-green';
+    fs.textContent='✅ 14h done! In extended fast zone';
+  } else {
+    ft.className='fast-time color-green';
+    fs.textContent='✅ 16h complete — great fast!';
+  }
+
+  // Progress bar (0–16h = 0–100%)
+  const pct = Math.min(hrs/16*100,100);
+  const col = hrs<12?'var(--yellow)':hrs<14?'var(--green-light)':'var(--green)';
+  fp.style.width = pct+'%'; fp.style.background = col;
+
+  const t14 = new Date(last.getTime()+14*3600000);
+  const t16 = new Date(last.getTime()+16*3600000);
+  m14.textContent = hrs>=14 ? '✅ Done' : fmtTime(t14.toISOString());
+  m16.textContent = hrs>=16 ? '✅ Done' : fmtTime(t16.toISOString());
+  // Eating window closes at 24h from last meal (keeps 14–16h window next day)
+  mEat.textContent = fmtTime(new Date(last.getTime()+24*3600000).toISOString());
+
+  const foods = S.lastMeal.foods?.length ? S.lastMeal.foods.join(', ') : 'not recorded';
+  note.textContent = `Last meal: ${fmtTime(S.lastMeal.time)} · ${foods}`;
+}
+
+// ─── Last meal sheet ─────────────────────────────────────────
+function openMealSheet() {
+  renderChips('sheetChips', []);
+  document.getElementById('sheetDate').value = todayStr();
+  document.getElementById('sheetTime').value = nowHHMM();
+  document.getElementById('mealSheet').classList.add('open');
+}
+function closeMealSheet() {
+  document.getElementById('mealSheet').classList.remove('open');
+}
+function saveLastMeal() {
+  const date  = document.getElementById('sheetDate').value || todayStr();
+  const time  = document.getElementById('sheetTime').value;
+  const foods = selChips('sheetChips');
+  const mt    = document.getElementById('sheetMealType').value;
+  if (!time) { alert('Please set a time'); return; }
+  const iso = hmToISO(time, date);
+  S.lastMeal = { time: iso, foods };
+  if (foods.length) addMealEntry(mt, foods, iso, date);
+  save(); closeMealSheet(); updateTimer(); renderTodayMeals(); renderActivityGrid();
+}
+
+// ─── Meal plan ───────────────────────────────────────────────
+function generatePlan(force) {
+  const d = todayStr();
+  if (!force && S.planDate===d) { renderPlan(); return; }
+  if (force) {
+    let ni; do { ni=Math.floor(Math.random()*PLANS.length); } while (ni===S.planIdx && PLANS.length>1);
+    S.planIdx = ni;
+  } else {
+    S.planIdx = Math.floor(seeded(dateSeed(d)) * PLANS.length);
+  }
+  S.planDate = d; save(); renderPlan();
+}
+function renderPlan() {
+  const p = PLANS[S.planIdx];
+  document.getElementById('planContent').innerHTML = `
+    <div class="meal-row"><div class="meal-row-label">🌅 Break Fast</div>
+      <div class="meal-row-foods">${p.breakfast}</div>
+      <div class="meal-row-tip">First meal after the fast</div></div>
+    <div class="meal-row"><div class="meal-row-label">☀️ Lunch</div>
+      <div class="meal-row-foods">${p.lunch.join(' + ')}</div></div>
+    <div class="meal-row"><div class="meal-row-label">🌙 Dinner</div>
+      <div class="meal-row-foods">${p.dinner.join(' + ')}</div>
+      <div class="meal-row-tip">Keep dinner lighter than lunch</div></div>
+    <div class="meal-row"><div class="meal-row-label">🌿 Snack</div>
+      <div class="meal-row-foods">${p.snack}</div></div>
+    ${p.tip ? `<div class="tip-box" style="margin:12px 0 0">💡 ${p.tip}</div>` : ''}
+  `;
+}
+
+// ─── Chips ───────────────────────────────────────────────────
+function renderChips(id, selected) {
+  const c = document.getElementById(id);
+  c.innerHTML = '';
+  FOODS.forEach(f => {
+    const d = document.createElement('div');
+    d.className = 'chip' + (selected.includes(f) ? ' sel' : '');
+    d.textContent = f;
+    d.onclick = () => d.classList.toggle('sel');
+    c.appendChild(d);
+  });
+}
+function selChips(id) {
+  return [...document.querySelectorAll('#'+id+' .chip.sel')].map(c=>c.textContent);
+}
+function addCustomChip(chipsId, inputId, highCholCheckboxId) {
+  const input    = document.getElementById(inputId);
+  const text     = input.value.trim();
+  const isHighChol = highCholCheckboxId
+    ? document.getElementById(highCholCheckboxId)?.checked
+    : false;
+  if (!text) return;
+
+  // If flagged, persist it
+  if (isHighChol && !HIGH_CHOL.includes(text)) {
+    HIGH_CHOL.push(text);
+    if (!S.highCholFoods.includes(text)) S.highCholFoods.push(text);
+    save();
+  }
+
+  // Avoid duplicates
+  const existing = [...document.querySelectorAll('#'+chipsId+' .chip')]
+    .find(c => c.textContent.replace(' ⚠️','').toLowerCase() === text.toLowerCase());
+  if (existing) {
+    existing.classList.add('sel');
+    if (isHighChol) existing.classList.add('highchol');
+    input.value = '';
+    if (highCholCheckboxId) document.getElementById(highCholCheckboxId).checked = false;
+    return;
+  }
+
+  const chip = document.createElement('div');
+  chip.className = 'chip sel' + (isHighChol ? ' highchol' : '');
+  chip.textContent = text;
+  chip.onclick = () => chip.classList.toggle('sel');
+  document.getElementById(chipsId).appendChild(chip);
+  input.value = '';
+  if (highCholCheckboxId) document.getElementById(highCholCheckboxId).checked = false;
+}
+
+// ─── Log meal ────────────────────────────────────────────────
+function logMeal() {
+  const mt    = document.getElementById('mealType').value;
+  const foods = selChips('mealChips');
+  const date  = document.getElementById('mealDateInput').value || todayStr();
+  const time  = document.getElementById('mealTimeInput').value;
+  if (!foods.length) { alert('Please select at least one food'); return; }
+  if (!time)         { alert('Please set a time'); return; }
+
+  const iso = hmToISO(time, date);
+  addMealEntry(mt, foods, iso, date);
+
+  if (mt==='dinner' && date===todayStr()) {
+    S.lastMeal = { time: iso, foods };
+    updateTimer();
+  }
+  document.querySelectorAll('#mealChips .chip').forEach(c=>c.classList.remove('sel'));
+  showTab('fast');
+}
+
+function addMealEntry(mealType, foods, timeISO, dateStr) {
+  const date = dateStr || dateOf(timeISO) || todayStr();
+  S.mealLogs.unshift({ id:Date.now(), date, time:timeISO, mealType, foods });
+  S.mealLogs = S.mealLogs.slice(0,90);
+  save(); renderTodayMeals(); renderActivityGrid();
+}
+
+function renderTodayMeals() {
+  const list = S.mealLogs.filter(e=>e.date===todayStr());
+  const elEmpty = document.getElementById('todayMealsEmpty');
+  const elList  = document.getElementById('todayMealsList');
+  elEmpty.style.display = list.length ? 'none' : 'block';
+  elList.innerHTML = list.map(e=>`
+    <div class="log-entry">
+      <div class="log-icon">🍽</div>
+      <div class="log-body">
+        <div class="log-title">${MEAL_LABELS[e.mealType]||e.mealType}</div>
+        <div class="log-meta">${e.foods.join(', ')} · ${fmtTime(e.time)}</div>
+      </div>
+      <div class="log-del" onclick="delMeal(${e.id})">×</div>
+    </div>`).join('');
+}
+
+function delMeal(id) {
+  S.mealLogs = S.mealLogs.filter(e=>e.id!==id); save(); renderTodayMeals();
+}
+
+// ─── Exercise ────────────────────────────────────────────────
+function buildExGrid() {
+  document.getElementById('exGrid').innerHTML = EXERCISES.map(ex=>`
+    <div class="ex-card" id="ex-${ex.name}" style="background:${ex.bg}"
+         onclick="pickExercise('${ex.name}')">
+      <div class="ex-icon">${ex.icon}</div>
+      <div class="ex-name">${ex.name}</div>
+    </div>`).join('');
+}
+function pickExercise(name) {
+  S.selExercise = name;
+  document.querySelectorAll('.ex-card').forEach(c=>c.classList.remove('sel'));
+  document.getElementById('ex-'+name).classList.add('sel');
+  const form = document.getElementById('exForm');
+  form.style.display = 'block';
+  document.getElementById('exDateInput').value = todayStr();
+  document.getElementById('exTimeInput').value = nowHHMM();
+  form.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+function pickDur(mins, btn) {
+  S.selDuration = mins;
+  document.querySelectorAll('.dur-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+function cancelExercise() {
+  S.selExercise = null;
+  document.getElementById('exForm').style.display='none';
+  document.querySelectorAll('.ex-card').forEach(c=>c.classList.remove('sel'));
+}
+function saveExercise() {
+  if (!S.selExercise) return;
+  const date = document.getElementById('exDateInput').value || todayStr();
+  const time = document.getElementById('exTimeInput').value;
+  S.exLogs.unshift({ id:Date.now(), date, time:hmToISO(time,date), type:S.selExercise, duration:S.selDuration });
+  S.exLogs = S.exLogs.slice(0,90);
+  save(); cancelExercise(); renderTodayExercise(); renderActivityGrid(); showTab('fast');
+}
+function delEx(id) {
+  S.exLogs = S.exLogs.filter(e=>e.id!==id); save(); renderTodayExercise();
+}
+
+function renderTodayExercise() {
+  const list = S.exLogs.filter(e=>e.date===todayStr());
+  document.getElementById('todayExEmpty').style.display = list.length?'none':'block';
+  document.getElementById('todayExList').innerHTML = list.map(e=>`
+    <div class="log-entry">
+      <div class="log-icon">${EX_ICONS[e.type]||'💪'}</div>
+      <div class="log-body">
+        <div class="log-title">${e.type} · ${e.duration} min</div>
+        <div class="log-meta">${fmtTime(e.time)}</div>
+      </div>
+      <div class="log-del" onclick="delEx(${e.id})">×</div>
+    </div>`).join('');
+}
+
+// ─── History ─────────────────────────────────────────────────
+function renderHistory() {
+  const all   = [...S.mealLogs,...S.exLogs];
+  const dates = [...new Set(all.map(e=>e.date))].sort((a,b)=>b.localeCompare(a)).slice(0,14);
+  const el    = document.getElementById('historyContent');
+
+  if (!dates.length) {
+    el.innerHTML = '<div class="empty" style="padding:40px 0">No history yet — start logging!</div>';
+    return;
+  }
+
+  el.innerHTML = dates.map(ds => {
+    const meals = S.mealLogs.filter(e=>e.date===ds);
+    const exs   = S.exLogs.filter(e=>e.date===ds);
+    const exMin = exs.reduce((s,e)=>s+e.duration,0);
+
+    const mRows = meals.map(m=>`
+      <div class="log-entry">
+        <div class="log-icon">🍽</div>
+        <div class="log-body">
+          <div class="log-title">${MEAL_LABELS[m.mealType]||m.mealType}</div>
+          <div class="log-meta">${m.foods.join(', ')} · ${fmtTime(m.time)}</div>
+        </div>
+      </div>`).join('');
+
+    const eRows = exs.map(e=>`
+      <div class="log-entry">
+        <div class="log-icon">${EX_ICONS[e.type]||'💪'}</div>
+        <div class="log-body">
+          <div class="log-title">${e.type} · ${e.duration} min</div>
+          <div class="log-meta">${fmtTime(e.time)}</div>
+        </div>
+      </div>`).join('');
+
+    return `
+      <div class="hist-date">
+        ${dayLabel(ds)}
+        ${exMin ? `<span class="badge badge-green">🏃 ${exMin}min</span>` : ''}
+        ${meals.length ? `<span class="badge badge-yellow">🍽 ${meals.length}</span>` : ''}
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        ${mRows}${eRows}
+        ${!mRows&&!eRows ? '<div class="empty" style="padding:8px">No data</div>' : ''}
+      </div>`;
+  }).join('');
+}
+
+// ─── Activity graph ──────────────────────────────────────────
+function getDayScore(ds) {
+  const meals    = S.mealLogs.filter(e=>e.date===ds);
+  const exs      = S.exLogs.filter(e=>e.date===ds);
+  const hasData  = meals.length > 0 || exs.length > 0;
+  const exercised= exs.length > 0;
+  const hasMeals = meals.length > 0;
+  const highChol = meals.some(m => m.foods.some(f => HIGH_CHOL.includes(f)));
+
+  if (!hasData)   return { color:'#e9e9e5', tip:'No data' };
+  if (highChol)   return { color:'#e76f51', tip:'High-cholesterol food eaten' };
+  if (exercised)  return { color:'#2d6a4f', tip:'Great day!' };
+  if (hasMeals)   return { color:'#95d5b2', tip:'Logged meals, no exercise' };
+  return { color:'#e9e9e5', tip:'No data' };
+}
+
+function calcStreak() {
+  let streak = 0;
+  const t = new Date(todayStr()+'T12:00');
+  for (let i = 0; i < 365; i++) {
+    const ds = new Date(t.getTime() - i*86400000).toISOString().slice(0,10);
+    if (S.exLogs.some(e=>e.date===ds)) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function renderActivityGrid() {
+  const DAY_LABELS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const WEEKS = 8;
+  const today = new Date(todayStr()+'T12:00');
+
+  // Find the most recent Sunday (end of grid = today's week end)
+  const todayDow = today.getDay(); // 0=Sun
+  // Align to Monday-start weeks; find Monday of current week
+  const mondayOffset = todayDow === 0 ? 6 : todayDow - 1;
+  const thisMonday = new Date(today.getTime() - mondayOffset*86400000);
+  // Grid starts WEEKS-1 weeks before this Monday
+  const gridStart = new Date(thisMonday.getTime() - (WEEKS-1)*7*86400000);
+
+  const grid = document.getElementById('activityGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  // First row: spacer + week labels (month/day of each Monday)
+  const spacer = document.createElement('div');
+  grid.appendChild(spacer);
+  for (let w = 0; w < WEEKS; w++) {
+    const monDate = new Date(gridStart.getTime() + w*7*86400000);
+    const lbl = document.createElement('div');
+    lbl.className = 'ag-week-label';
+    lbl.textContent = w===0||monDate.getDate()<=7
+      ? monDate.toLocaleDateString([],{month:'short',day:'numeric'})
+      : monDate.getDate();
+    grid.appendChild(lbl);
+  }
+
+  // Rows: one per day of week (Mon=0 ... Sun=6)
+  for (let d = 0; d < 7; d++) {
+    const lbl = document.createElement('div');
+    lbl.className = 'ag-label';
+    lbl.textContent = DAY_LABELS[d];
+    grid.appendChild(lbl);
+
+    for (let w = 0; w < WEEKS; w++) {
+      const cellDate = new Date(gridStart.getTime() + (w*7 + d)*86400000);
+      const ds = cellDate.toISOString().slice(0,10);
+      const isFuture = cellDate > today;
+      const cell = document.createElement('div');
+      cell.className = 'ag-cell' + (isFuture ? ' future' : '');
+      if (!isFuture) {
+        const score = getDayScore(ds);
+        cell.style.background = score.color;
+        cell.title = ds + ': ' + score.tip;
+      }
+      grid.appendChild(cell);
+    }
+  }
+
+  // Streak
+  const streak = calcStreak();
+  const weekMeals = S.mealLogs.filter(e => {
+    const d = new Date(e.date+'T12:00');
+    return d >= thisMonday && d <= today;
+  }).length;
+  document.getElementById('streakRow').innerHTML = `
+    <div class="streak-fire">${streak > 0 ? '🔥' : '💤'}</div>
+    <div class="streak-block">
+      <div class="streak-num">${streak}</div>
+      <div class="streak-label">exercise streak</div>
+    </div>
+    <div style="width:1px;height:36px;background:var(--border);margin:0 2px"></div>
+    <div class="streak-block">
+      <div class="streak-num">${weekMeals}</div>
+      <div class="streak-label">meals this week</div>
+    </div>
+  `;
+}
+
+// ─── Init ────────────────────────────────────────────────────
+function init() {
+  load();
+
+  document.getElementById('headerDate').textContent =
+    new Date().toLocaleDateString([],{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  // Chips in log tab
+  renderChips('mealChips', []);
+  document.getElementById('mealDateInput').value = todayStr();
+  document.getElementById('mealTimeInput').value = nowHHMM();
+
+  // Exercise grid
+  buildExGrid();
+
+  // Plan
+  generatePlan(false);
+
+  // Today's data
+  renderTodayMeals();
+  renderTodayExercise();
+  renderActivityGrid();
+
+  // Fasting timer (update every 30s)
+  updateTimer();
+  setInterval(updateTimer, 30000);
+
+  // Close sheet on backdrop click
+  document.getElementById('mealSheet').addEventListener('click', function(e) {
+    if (e.target===this) closeMealSheet();
+  });
+}
+
+init();
+</script>
+</body>
+</html>
